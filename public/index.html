@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <title>AIArk — AI 工具与隐私邮箱工作台</title>
+  <meta name="description" content="AIArk 汇聚 AI 工具、AI商店与免注册临时邮箱工作台。支持多邮箱后缀自由切换，登录后最多同时启用 10 个邮箱，过期地址一键续期 24 小时。">
+  <meta name="keywords" content="AIArk, AI工具, AI商店, 临时邮箱, Temporary Email, Temp Mail, REST API">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AIArk — AI 工具与隐私邮箱工作台">
+  <meta property="og:description" content="探索 AI 工具与 AI 商店，免注册即开即用的隐私临时邮箱工作台。">
+  <meta property="og:url" content="https://aiark.cc/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://aiark.cc/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6faff;
+      --bg-tint: #edf5ff;
+      --surface: #ffffff;
+      --surface-muted: #f8fbff;
+      --line: rgba(19, 43, 76, .10);
+      --line-strong: rgba(0, 112, 220, .24);
+      --text: #132b4c;
+      --text-strong: #0c1d36;
+      --muted: #526780;
+      --muted-2: #7288a2;
+      --blue-light: #1694f6;
+      --blue: #0070dc;
+      --blue-deep: #0052b4;
+      --navy: #132b4c;
+      --radius: 22px;
+      --max: 1200px;
+      --shadow-sm: 0 4px 16px rgba(19, 43, 76, .05);
+      --shadow-md: 0 16px 44px rgba(19, 43, 76, .08);
+      --shadow-lg: 0 24px 68px rgba(19, 43, 76, .11);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse 68% 42% at 12% 0%, rgba(22, 148, 246, .08), transparent 62%),
+        radial-gradient(ellipse 56% 36% at 88% 8%, rgba(0, 112, 220, .06), transparent 60%),
+        #ffffff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .container { width: min(var(--max), calc(100% - 48px)); margin: 0 auto; }
+    .section { padding: 104px 0; position: relative; }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--blue);
+      font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .16em; text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: ""; width: 24px; height: 2px; border-radius: 99px;
+      background: linear-gradient(90deg, var(--blue-light), var(--blue-deep));
+    }
+    .section-head { max-width: 720px; margin-bottom: 40px; }
+    .section-head h2 {
+      margin: 16px 0 14px; color: var(--text-strong);
+      font-size: clamp(32px, 4vw, 48px); line-height: 1.14; letter-spacing: -.04em; font-weight: 760;
+    }
+    .section-head p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.85; max-width: 680px; }
+    .gradient-text {
+      color: transparent;
+      background: linear-gradient(125deg, #1694f6 0%, #0070dc 52%, #004ea8 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 48px; padding: 0 22px; border: 1px solid transparent; border-radius: 12px;
+      cursor: pointer; font-size: 14px; font-weight: 700;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease, color .2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      color: #ffffff;
+      background: linear-gradient(120deg, #1694f6 0%, #0070dc 55%, #0052b4 100%);
+      box-shadow: 0 10px 26px rgba(0, 112, 220, .24), inset 0 1px rgba(255, 255, 255, .3);
+    }
+    .btn-primary:hover { box-shadow: 0 14px 34px rgba(0, 112, 220, .34); }
+    .btn-ghost {
+      color: var(--navy); border-color: var(--line); background: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-ghost:hover { border-color: var(--line-strong); color: var(--blue); background: var(--bg-soft); }
+    .icon { width: 17px; height: 17px; display: inline-block; flex: 0 0 auto; }
+
+    /* Navigation (Locked 76px height + Large Brand Logo + Larger Controls) */
+    .site-header {
+      position: sticky; top: 0; z-index: 60;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .86);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    .nav { height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; min-width: max-content; }
+    .site-header .brand-mark {
+      width: 52px; height: 52px; flex-shrink: 0;
+      transition: transform .25s ease, filter .25s ease;
+      filter: drop-shadow(0 4px 12px rgba(0, 112, 220, .18));
+    }
+    .site-header .brand:hover .brand-mark {
+      transform: translateY(-1px) scale(1.04);
+      filter: drop-shadow(0 6px 18px rgba(0, 112, 220, .3));
+    }
+    .site-header .brand-name { font-size: 29px; font-weight: 800; letter-spacing: -.045em; line-height: 1; }
+    .brand-name { font-size: 20px; font-weight: 800; letter-spacing: -.045em; line-height: 1; }
+    .brand-ai {
+      color: transparent;
+      background: linear-gradient(135deg, #1694f6 0%, #0070dc 55%, #0052b4 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-ark { color: var(--navy); }
+
+    .nav-links { display: flex; align-items: center; gap: 28px; margin-left: auto; }
+    .nav-links > a {
+      color: var(--muted); font-size: 15px; font-weight: 600;
+      transition: color .2s ease;
+    }
+    .nav-links > a:hover { color: var(--blue); }
+
+    /* "More / 更多" Dropdown with 200ms hover-leave delay */
+    .nav-more { position: relative; }
+    .nav-more summary {
+      list-style: none; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      color: var(--muted); font-size: 15px; font-weight: 600;
+      padding: 6px 2px; user-select: none; transition: color .2s ease;
+    }
+    .nav-more summary::-webkit-details-marker { display: none; }
+    .nav-more summary:hover, .nav-more[open] summary { color: var(--blue); }
+    .nav-more .chevron { width: 15px; height: 15px; transition: transform .2s ease; }
+    .nav-more[open] .chevron { transform: rotate(180deg); }
+    .nav-more-panel {
+      position: absolute; top: calc(100% + 10px); right: -8px; min-width: 156px;
+      padding: 6px; border: 1px solid var(--line); border-radius: 14px;
+      background: #ffffff; box-shadow: var(--shadow-md);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .nav-more-panel button {
+      width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--text); font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: background .16s ease, color .16s ease;
+    }
+    .nav-more-panel button:hover { background: var(--bg-tint); color: var(--blue); }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .lang-btn {
+      height: 40px; padding: 0 13px; display: inline-flex; align-items: center; gap: 7px;
+      color: var(--navy); background: var(--surface-muted);
+      border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+      font-size: 13.5px; font-weight: 700; transition: border-color .2s ease, color .2s ease, background .2s ease;
+    }
+    .lang-btn:hover { border-color: var(--line-strong); color: var(--blue); background: var(--bg-tint); }
+    .nav-cta { min-height: 42px; padding: 0 18px; border-radius: 10px; font-size: 14px; }
+    .menu-toggle {
+      display: none; width: 42px; height: 42px; color: var(--navy);
+      background: #ffffff; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+    }
+
+    /* Hero */
+    .hero { min-height: 640px; display: flex; align-items: center; padding: 76px 0 92px; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 44px; }
+    .hero-copy { position: relative; z-index: 2; }
+    .hero-kicker {
+      display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px;
+      border: 1px solid rgba(0, 112, 220, .18); border-radius: 99px;
+      background: rgba(22, 148, 246, .06); color: var(--blue-deep);
+      font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .09em;
+    }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--blue-light);
+      box-shadow: 0 0 0 4px rgba(22, 148, 246, .16), 0 0 12px rgba(22, 148, 246, .55);
+    }
+    .hero h1 {
+      margin: 24px 0 18px; max-width: 720px; color: var(--text-strong);
+      font-size: clamp(44px, 5.6vw, 70px); line-height: 1.08; letter-spacing: -.05em; font-weight: 800;
+    }
+    .hero h1 .line2 { display: block; margin-top: 6px; }
+    .hero-desc { max-width: 550px; color: var(--muted); font-size: 16px; line-height: 1.85; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .hero-meta {
+      display: flex; flex-wrap: wrap; gap: 24px; margin-top: 38px; padding-top: 22px;
+      border-top: 1px solid var(--line); max-width: 540px;
+    }
+    .meta-item { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+    .meta-item svg { color: var(--blue); width: 16px; height: 16px; }
+
+    .hero-visual { position: relative; height: 480px; display: grid; place-items: center; isolation: isolate; }
+    .visual-glow {
+      position: absolute; width: 390px; height: 390px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(22, 148, 246, .15), rgba(0, 112, 220, .05) 48%, transparent 72%);
+      filter: blur(18px);
+    }
+    .orbit { position: absolute; border: 1px solid rgba(0, 112, 220, .14); border-radius: 50%; transform: rotate(-22deg); }
+    .orbit.one { width: 430px; height: 226px; }
+    .orbit.two { width: 350px; height: 480px; transform: rotate(46deg); border-color: rgba(19, 43, 76, .08); }
+    .orbit.three { width: 496px; height: 320px; transform: rotate(64deg); border-style: dashed; border-color: rgba(0, 112, 220, .12); }
+    .core-card {
+      position: relative; width: min(364px, 88%); padding: 24px;
+      border: 1px solid rgba(0, 112, 220, .18); border-radius: 24px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, .96), rgba(244, 249, 255, .94));
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, .8) inset;
+      transform: rotate(-4deg);
+    }
+    .core-top {
+      display: flex; justify-content: space-between; align-items: center;
+      color: var(--muted-2); font: 700 10px ui-monospace, monospace; letter-spacing: .12em;
+    }
+    .online { display: inline-flex; align-items: center; gap: 7px; color: var(--blue); font: 700 10px ui-monospace, monospace; }
+    .core-logo {
+      width: 92px; height: 92px; display: grid; place-items: center; margin: 24px auto 16px;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #f3f9ff, #e4f0ff);
+      border: 1px solid rgba(0, 112, 220, .18);
+      box-shadow: 0 12px 30px rgba(0, 112, 220, .12);
+    }
+    .core-logo svg { width: 64px; height: 64px; }
+    .core-title { margin: 0; text-align: center; font-size: 24px; font-weight: 800; letter-spacing: -.04em; color: var(--navy); }
+    .core-sub { margin: 6px 0 22px; text-align: center; color: var(--muted); font-size: 12px; }
+    .signal-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .signal {
+      padding: 12px 8px; border: 1px solid var(--line); border-radius: 12px;
+      background: #ffffff; text-align: center; box-shadow: var(--shadow-sm);
+    }
+    .signal strong { display: block; color: var(--blue-deep); font: 800 16px ui-monospace, monospace; }
+    .signal span { display: block; margin-top: 4px; color: var(--muted-2); font-size: 9px; font-weight: 700; letter-spacing: .04em; }
+
+    .float-chip {
+      position: absolute; display: flex; align-items: center; gap: 10px;
+      padding: 11px 15px; border: 1px solid rgba(0, 112, 220, .16); border-radius: 14px;
+      background: rgba(255, 255, 255, .94); box-shadow: var(--shadow-md);
+      color: var(--text); font-size: 11px; backdrop-filter: blur(10px);
+    }
+    .float-chip svg { width: 18px; height: 18px; color: var(--blue); }
+    .float-chip.top { top: 64px; right: -4px; animation: float 5s ease-in-out infinite; }
+    .float-chip.bottom { bottom: 64px; left: -4px; animation: float 6s ease-in-out infinite reverse; }
+    .float-chip b { display: block; font-size: 12px; color: var(--text-strong); }
+    .float-chip small { display: block; color: var(--muted-2); font-size: 9px; font-weight: 600; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .hero-sweep { position: absolute; height: 1px; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, transparent, rgba(0, 112, 220, .18), transparent); }
+
+    /* Ticker */
+    .ticker { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg-soft); overflow: hidden; }
+    .ticker-inner {
+      min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      color: var(--muted); font: 700 11px ui-monospace, monospace; letter-spacing: .1em; white-space: nowrap;
+    }
+    .ticker-item { display: inline-flex; align-items: center; gap: 10px; }
+    .ticker-item::before { content: "◆"; color: var(--blue-light); font-size: 9px; }
+
+    /* Mail Workspace */
+    .workspace-section { padding-top: 96px; }
+    .workspace-shell {
+      border: 1px solid rgba(0, 112, 220, .18); border-radius: 24px;
+      background: #ffffff; box-shadow: var(--shadow-lg); overflow: hidden;
+    }
+    .workspace-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+      padding: 16px 22px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+    }
+    .workspace-title { display: flex; align-items: center; gap: 12px; }
+    .workspace-icon {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px;
+      background: linear-gradient(135deg, rgba(22, 148, 246, .14), rgba(0, 82, 180, .08));
+      color: var(--blue); border: 1px solid rgba(0, 112, 220, .18);
+    }
+    .workspace-title h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text-strong); }
+    .workspace-title p { margin: 2px 0 0; color: var(--muted-2); font: 600 10px ui-monospace, monospace; letter-spacing: .04em; }
+    .workspace-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .secure-label {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px;
+      background: rgba(22, 148, 246, .08); color: var(--blue-deep); font-size: 11px; font-weight: 700;
+    }
+    .secure-label svg { color: var(--blue); width: 14px; height: 14px; }
+    .ctrl-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+      border-radius: 9px; border: 1px solid var(--line); background: #ffffff; color: var(--navy);
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color .18s ease, color .18s ease, background .18s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--line-strong); color: var(--blue); background: var(--bg-tint); }
+    .ctrl-btn svg { width: 14px; height: 14px; }
+
+    .mail-frame-wrap { position: relative; min-height: 760px; background: #0c1712; transition: min-height .25s ease; }
+    .mail-frame { display: block; width: 100%; height: 760px; border: 0; background: #0c1712; transition: height .25s ease; }
+    .mail-frame-wrap.expanded { min-height: 980px; }
+    .mail-frame-wrap.expanded .mail-frame { height: 980px; }
+    .frame-fallback {
+      display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 13px 18px; color: var(--muted); font-size: 12px;
+      border-top: 1px solid var(--line); background: var(--bg-soft);
+    }
+    .frame-fallback a { color: var(--blue); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .workspace-note {
+      display: flex; flex-wrap: wrap; gap: 18px 24px; padding: 14px 22px;
+      color: var(--muted); font-size: 12px; font-weight: 600; border-top: 1px solid var(--line); background: #ffffff;
+    }
+    .workspace-note span { display: inline-flex; align-items: center; gap: 7px; }
+    .workspace-note svg { color: var(--blue); width: 14px; height: 14px; }
+
+    /* Features */
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+    .feature-card {
+      position: relative; padding: 26px; border: 1px solid var(--line); border-radius: 18px;
+      background: #ffffff; box-shadow: var(--shadow-sm);
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+    .feature-card:hover { transform: translateY(-4px); border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+    .feature-icon {
+      width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 18px;
+      color: var(--blue); border: 1px solid rgba(0, 112, 220, .16); border-radius: 12px;
+      background: var(--bg-tint);
+    }
+    .feature-icon svg { width: 20px; height: 20px; }
+    .feature-card h3 { margin: 0 0 8px; font-size: 16px; color: var(--text-strong); }
+    .feature-card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.8; }
+
+    /* AI Store Section */
+    .store-section { background: linear-gradient(180deg, #ffffff 0%, var(--bg-soft) 50%, #ffffff 100%); }
+    .store-topline { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; margin-bottom: 34px; }
+    .store-topline .section-head { margin-bottom: 0; }
+    .store-banner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;
+      padding: 24px 28px; margin-bottom: 20px; border-radius: 20px;
+      border: 1px solid rgba(0, 112, 220, .2);
+      background: linear-gradient(125deg, #f3f9ff 0%, #e7f2ff 100%);
+      box-shadow: var(--shadow-sm);
+    }
+    .store-banner-copy h3 { margin: 0 0 6px; font-size: 19px; color: var(--text-strong); }
+    .store-banner-copy p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .store-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .store-card {
+      min-height: 266px; display: flex; flex-direction: column; padding: 24px;
+      border: 1px solid var(--line); border-radius: 20px; background: #ffffff;
+      box-shadow: var(--shadow-sm);
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+    .store-card:hover { transform: translateY(-4px); border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+    .store-card-top { display: flex; align-items: center; justify-content: space-between; }
+    .store-visual {
+      width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px;
+      color: var(--blue); background: var(--bg-tint); border: 1px solid rgba(0, 112, 220, .16);
+    }
+    .store-visual svg { width: 22px; height: 22px; }
+    .store-tag { color: var(--muted-2); font: 700 10px ui-monospace, monospace; letter-spacing: .08em; }
+    .store-card h3 { margin: 22px 0 8px; font-size: 16px; color: var(--text-strong); }
+    .store-card p { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.75; }
+    .tool-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; margin-bottom: 18px; }
+    .tool-pills span {
+      padding: 5px 9px; color: var(--navy); border: 1px solid rgba(19, 43, 76, .1);
+      border-radius: 7px; background: var(--bg-soft); font-size: 11px; font-weight: 600;
+    }
+    .store-link { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font-size: 13px; font-weight: 700; }
+    .store-link svg { width: 14px; height: 14px; transition: transform .2s ease; }
+    .store-link:hover svg { transform: translateX(3px); }
+
+    /* API Section (Keep Code Window High-Contrast Dark Navy) */
+    .api-layout { display: grid; grid-template-columns: .84fr 1.16fr; gap: 44px; align-items: start; }
+    .api-copy h2 { margin: 16px 0 14px; font-size: clamp(32px, 4vw, 46px); line-height: 1.12; letter-spacing: -.04em; color: var(--text-strong); }
+    .api-copy > p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.85; }
+    .api-points { display: grid; gap: 12px; margin: 26px 0 28px; }
+    .api-point { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 13.5px; font-weight: 600; }
+    .api-point svg { width: 16px; height: 16px; color: var(--blue); }
+    .endpoint-table { margin-top: 24px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #ffffff; }
+    .endpoint-row {
+      display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 12px 14px;
+      border-bottom: 1px solid var(--line); font: 600 12px ui-monospace, monospace;
+    }
+    .endpoint-row:last-child { border-bottom: 0; }
+    .method { color: var(--blue); font-weight: 800; }
+    .endpoint-row code { color: var(--navy); overflow-wrap: anywhere; }
+
+    .code-window {
+      border: 1px solid rgba(19, 43, 76, .16); border-radius: 18px; overflow: hidden;
+      background: #0d1d35; box-shadow: var(--shadow-lg);
+    }
+    .code-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 16px; border-bottom: 1px solid rgba(255, 255, 255, .09); background: rgba(255, 255, 255, .03);
+    }
+    .window-dots { display: flex; gap: 6px; }
+    .window-dots i { display: block; width: 8px; height: 8px; border-radius: 50%; }
+    .window-dots i:first-child { background: #ef6b6b; }
+    .window-dots i:nth-child(2) { background: #f2c94c; }
+    .window-dots i:nth-child(3) { background: #34d399; }
+    .code-tabs { display: flex; gap: 6px; }
+    .code-tab {
+      padding: 6px 11px; color: #93acc9; border: 1px solid transparent; border-radius: 8px;
+      background: transparent; cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .code-tab.active { color: #7cc4ff; border-color: rgba(22, 148, 246, .35); background: rgba(22, 148, 246, .14); }
+    .copy-code {
+      display: inline-flex; align-items: center; gap: 6px; color: #b7cce4;
+      background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .copy-code:hover { color: #ffffff; border-color: rgba(22, 148, 246, .5); }
+    .copy-code svg { width: 14px; height: 14px; }
+    pre {
+      margin: 0; min-height: 310px; padding: 22px; overflow: auto; color: #dbeafe;
+      font: 12.5px/1.85 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 2;
+    }
+    pre code { white-space: pre; }
+    .code-comment { color: #6e8cb0; }
+    .code-string { color: #7dd3fc; }
+    .api-footnote { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .api-footnote a { color: var(--blue); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+    /* FAQ */
+    .faq-layout { display: grid; grid-template-columns: .74fr 1.26fr; gap: 64px; align-items: start; }
+    .faq-list { border-top: 1px solid var(--line); }
+    .faq-list details { border-bottom: 1px solid var(--line); }
+    .faq-list summary {
+      display: flex; justify-content: space-between; align-items: center; gap: 20px;
+      padding: 20px 0; color: var(--text-strong); cursor: pointer; list-style: none;
+      font-size: 15px; font-weight: 700;
+    }
+    .faq-list summary::-webkit-details-marker { display: none; }
+    .faq-list summary::after { content: "+"; flex: 0 0 auto; color: var(--blue); font: 700 20px/1 ui-monospace, monospace; }
+    .faq-list details[open] summary::after { content: "−"; }
+    .faq-list details p { max-width: 650px; margin: -4px 28px 20px 0; color: var(--muted); font-size: 14px; line-height: 1.85; }
+
+    /* Closing CTA & Footer */
+    .closing { padding: 24px 0 92px; }
+    .closing-card {
+      position: relative; display: flex; justify-content: space-between; align-items: center; gap: 28px;
+      padding: 46px 50px; border: 1px solid rgba(0, 112, 220, .2); border-radius: 24px;
+      background:
+        radial-gradient(ellipse at 92% 0%, rgba(22, 148, 246, .16), transparent 44%),
+        linear-gradient(125deg, #f4f9ff 0%, #e7f2ff 100%);
+      box-shadow: var(--shadow-md); overflow: hidden;
+    }
+    .closing-card h2 { position: relative; z-index: 1; margin: 0 0 8px; font-size: clamp(24px, 3vw, 36px); letter-spacing: -.035em; color: var(--text-strong); }
+    .closing-card p { position: relative; z-index: 1; margin: 0; color: var(--muted); font-size: 14.5px; }
+    .closing-card .btn { position: relative; z-index: 1; flex: 0 0 auto; }
+
+    .site-footer { border-top: 1px solid var(--line); background: var(--bg-soft); }
+    .footer-main { display: flex; justify-content: space-between; gap: 40px; padding: 44px 0 36px; }
+    .footer-brand .brand-mark { width: 34px; height: 34px; }
+    .footer-brand .brand-name { font-size: 20px; }
+    .footer-brand p { max-width: 310px; margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 56px; }
+    .footer-col strong { display: block; margin-bottom: 13px; color: var(--text-strong); font-size: 13px; }
+    .footer-col a, .footer-col button {
+      display: block; margin: 9px 0; padding: 0; color: var(--muted); background: none; border: 0;
+      cursor: pointer; font-size: 13px; text-align: left; transition: color .18s ease;
+    }
+    .footer-col a:hover, .footer-col button:hover { color: var(--blue); }
+    .footer-bottom {
+      display: flex; justify-content: space-between; gap: 20px; padding: 18px 0 24px;
+      border-top: 1px solid var(--line); color: var(--muted-2); font: 600 11px ui-monospace, monospace;
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(12, 29, 54, .46); backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn .18s ease; }
+    .modal {
+      width: min(620px, 100%); max-height: min(80vh, 720px); display: flex; flex-direction: column;
+      border: 1px solid var(--line); border-radius: 20px; background: #ffffff;
+      box-shadow: 0 32px 90px rgba(12, 29, 54, .22); overflow: hidden; animation: modalIn .2s ease;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 24px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+    }
+    .modal-head span { color: var(--blue); font: 700 10px ui-monospace, monospace; letter-spacing: .14em; }
+    .modal-head h3 { margin: 4px 0 0; font-size: 19px; color: var(--text-strong); }
+    .modal-close {
+      width: 34px; height: 34px; display: grid; place-items: center; color: var(--muted);
+      background: #ffffff; border: 1px solid var(--line); border-radius: 9px; cursor: pointer;
+    }
+    .modal-close:hover { color: var(--blue); border-color: var(--line-strong); }
+    .modal-body { padding: 24px; overflow-y: auto; color: var(--muted); font-size: 14px; line-height: 1.9; }
+    .modal-body h4 { margin: 18px 0 6px; color: var(--text-strong); font-size: 15px; }
+    .modal-body p { margin: 0 0 10px; }
+    .modal-body a { color: var(--blue); font-weight: 600; text-decoration: underline; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 120; transform: translate(-50%, 16px);
+      padding: 11px 18px; border-radius: 10px; background: var(--navy); color: #ffffff;
+      box-shadow: 0 12px 32px rgba(19, 43, 76, .28); font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1024px) {
+      .nav-links { gap: 18px; }
+      .hero-grid { grid-template-columns: 1fr .88fr; gap: 20px; }
+      .hero-visual { transform: scale(.92); transform-origin: center right; }
+      .store-grid { grid-template-columns: repeat(2, 1fr); }
+      .api-layout { gap: 28px; }
+      .faq-layout { gap: 36px; }
+    }
+    @media (max-width: 760px) {
+      .container { width: min(100% - 32px, var(--max)); }
+      .section { padding: 76px 0; }
+      .nav { height: 66px; }
+      .site-header .brand-mark { width: 42px; height: 42px; }
+      .site-header .brand-name { font-size: 24px; }
+      .nav-links {
+        position: absolute; top: 66px; left: 0; right: 0; display: none;
+        flex-direction: column; align-items: stretch; gap: 0; padding: 10px 20px 18px;
+        border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .98);
+        box-shadow: var(--shadow-md);
+      }
+      .nav-links.open { display: flex; }
+      .nav-links > a { padding: 12px 0; border-bottom: 1px solid var(--line); }
+      .nav-more summary { padding: 12px 0; width: 100%; justify-content: space-between; }
+      .nav-more-panel { position: static; box-shadow: none; margin-top: 4px; background: var(--bg-soft); }
+      .nav-cta { display: none; }
+      .menu-toggle { display: grid; place-items: center; }
+      .hero { min-height: auto; padding: 56px 0 64px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 16px; }
+      .hero-visual { height: 390px; transform: none; }
+      .orbit.one { width: 340px; } .orbit.two { height: 400px; } .orbit.three { width: 400px; }
+      .float-chip.top { right: 0; top: 24px; } .float-chip.bottom { left: 0; bottom: 28px; }
+      .ticker-inner { justify-content: flex-start; gap: 28px; overflow-x: auto; }
+      .secure-label { display: none; }
+      .mail-frame-wrap { min-height: 680px; }
+      .mail-frame { height: 680px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .store-topline { flex-direction: column; align-items: flex-start; }
+      .store-grid { grid-template-columns: 1fr 1fr; }
+      .api-layout { grid-template-columns: 1fr; }
+      .faq-layout { grid-template-columns: 1fr; gap: 24px; }
+      .closing-card { flex-direction: column; align-items: flex-start; padding: 32px 24px; }
+      .footer-main { flex-direction: column; gap: 28px; }
+      .footer-links { gap: 28px; }
+      .footer-bottom { flex-direction: column; gap: 8px; }
+    }
+    @media (max-width: 440px) {
+      .container { width: calc(100% - 26px); }
+      .site-header .brand-mark { width: 38px; height: 38px; }
+      .site-header .brand-name { font-size: 22px; }
+      .store-grid { grid-template-columns: 1fr; }
+      .endpoint-row { grid-template-columns: 52px 1fr; font-size: 11px; }
+      pre { padding: 16px; font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "AIArk",
+    "url": "https://aiark.cc/",
+    "description": "AI tools, AI store, developer resources and temporary email workspace."
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#top" aria-label="AIArk home">
+        <svg class="brand-mark" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="navArk_sail" x1="48" y1="8" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A9BFF"/>
+      <stop offset="52%" stop-color="#0070DC"/>
+      <stop offset="100%" stop-color="#004DA8"/>
+    </linearGradient>
+    <linearGradient id="navArk_sail_deep" x1="20" y1="30" x2="52" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0068D1"/>
+      <stop offset="100%" stop-color="#003E8C"/>
+    </linearGradient>
+    <linearGradient id="navArk_silver" x1="44" y1="28" x2="70" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E4ECF5"/>
+      <stop offset="100%" stop-color="#9EB0C4"/>
+    </linearGradient>
+    <linearGradient id="navArk_mast" x1="40" y1="60" x2="48" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCE5F0"/>
+      <stop offset="100%" stop-color="#8FA3BA"/>
+    </linearGradient>
+    <linearGradient id="navArk_hull" x1="16" y1="74" x2="84" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F2647"/>
+      <stop offset="48%" stop-color="#0052B4"/>
+      <stop offset="100%" stop-color="#1288F0"/>
+    </linearGradient>
+    <linearGradient id="navArk_wave" x1="12" y1="87" x2="88" y2="87" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B6BD3"/>
+      <stop offset="50%" stop-color="#1694F6"/>
+      <stop offset="100%" stop-color="#0B6BD3"/>
+    </linearGradient>
+  </defs>
+  <!-- Silver-white inner sail plane & diagonal mast strut -->
+  <path d="M53.5 26.5 L42.5 50.5 L57.5 46 L48.5 61.5 L70 62.5 C65 50 59.5 37.5 53.5 26.5 Z" fill="url(#navArk_silver)"/>
+  <path d="M44.5 60.5 L50.5 60.5 L42 70.5 L36.5 70.5 Z" fill="url(#navArk_mast)"/>
+  <!-- Main billowing A-shaped blue sail -->
+  <path d="M48 9 C44.5 28 35 47.5 18.5 64 C29.5 62 39.5 61.2 49.5 61.2 L58.5 44.8 L42.8 49.2 L53.6 26.8 C59.2 38.2 64.5 50.5 69.4 62.4 C72.2 62.6 74.8 63 77.5 63.6 C73.2 41 62.8 20.5 48 9 Z" fill="url(#navArk_sail)"/>
+  <!-- Subtle left-sail depth fold -->
+  <path d="M48 9 C44.5 28 35 47.5 18.5 64 C24.5 62.8 30.2 62.1 35.8 61.7 C42.8 48.5 48 31.5 49.5 14.5 Z" fill="url(#navArk_sail_deep)" opacity="0.28"/>
+  <!-- Boat hull body -->
+  <path d="M12.5 68.5 C34 71.2 62 70.2 87 65.5 C84.5 72.2 79.8 77.6 74.5 80.5 C56 79.2 38 79.4 22.5 80.5 C17.8 77.2 14.4 73 12.5 68.5 Z" fill="url(#navArk_hull)"/>
+  <!-- Boat hull navy top rim -->
+  <path d="M11.5 67.6 C34 70.5 62.5 69.5 87.8 64.6 C88.3 66 87.7 67.5 86.4 68.2 C62 72.6 34 73.4 13.2 70.6 C11.8 69.8 11.2 68.6 11.5 67.6 Z" fill="#132B4C"/>
+  <!-- Water reflection wave -->
+  <path d="M9 85.4 Q50 83.2 91 85.4 Q65 87.2 50 91.2 Q35 87.2 9 85.4 Z" fill="url(#navArk_wave)"/>
+</svg>
+        <span class="brand-name"><span class="brand-ai">AI</span><span class="brand-ark">Ark</span></span>
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+        <a href="#workspace" data-i18n="navMail">临时邮箱</a>
+        <a href="#store" data-i18n="navStore">AI 商店</a>
+        <a href="#developers" data-i18n="navDevelopers">开发者</a>
+        <a href="#faq" data-i18n="navFaq">常见问题</a>
+        <details class="nav-more" id="navMore">
+          <summary>
+            <span data-i18n="navMore">更多</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="nav-more-panel">
+            <button type="button" data-modal="about" data-i18n="about">关于 AIArk</button>
+            <button type="button" data-modal="privacy" data-i18n="privacy">隐私政策</button>
+            <button type="button" data-modal="terms" data-i18n="terms">服务条款</button>
+          </div>
+        </details>
+      </nav>
+      <div class="nav-actions">
+        <button class="lang-btn" id="langToggle" type="button" aria-label="Switch language">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span id="langLabel">EN</span>
+        </button>
+        <a class="btn btn-primary nav-cta" href="#workspace">
+          <span data-i18n="navCta">立即体验</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="打开导航菜单" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker"><span class="pulse-dot"></span><span data-i18n="heroKicker">AI TOOLS · PRIVACY · DEVELOPER ECOSYSTEM</span></div>
+          <h1><span data-i18n="heroLine1">探索智能边界，</span><span class="line2 gradient-text" data-i18n="heroLine2">掌握数字主动权。</span></h1>
+          <p class="hero-desc" data-i18n="heroDesc">AIArk 为探索者与创造者打造的一站式 AI 入口。发现值得使用的 AI 工具与 AI 商店服务，并以轻量、快速的临时邮箱保护日常注册与验证，让每一次数字体验都更自由。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#workspace"><span data-i18n="heroPrimary">开启临时邮箱</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+            <a class="btn btn-ghost" href="#store"><span data-i18n="heroSecondary">探索 AI 商店</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+          </div>
+          <div class="hero-meta">
+            <div class="meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg><span data-i18n="heroMeta1">即开即用 · 无需注册</span></div>
+            <div class="meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 19 6v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="heroMeta2">过期可续期 24 小时</span></div>
+            <div class="meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5 4 12l4 7m8-14 4 7-4 7m-2-15-4 20"/></svg><span data-i18n="heroMeta3">开放 RESTful API</span></div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="AIArk ecosystem illustration">
+          <div class="visual-glow"></div>
+          <div class="orbit one"></div>
+          <div class="orbit two"></div>
+          <div class="orbit three"></div>
+          <div class="core-card">
+            <div class="core-top"><span>AIARK / CORE SYSTEM</span><span class="online"><i class="pulse-dot"></i> ONLINE</span></div>
+            <div class="core-logo"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="heroArk_sail" x1="48" y1="8" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A9BFF"/>
+      <stop offset="52%" stop-color="#0070DC"/>
+      <stop offset="100%" stop-color="#004DA8"/>
+    </linearGradient>
+    <linearGradient id="heroArk_sail_deep" x1="20" y1="30" x2="52" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0068D1"/>
+      <stop offset="100%" stop-color="#003E8C"/>
+    </linearGradient>
+    <linearGradient id="heroArk_silver" x1="44" y1="28" x2="70" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E4ECF5"/>
+      <stop offset="100%" stop-color="#9EB0C4"/>
+    </linearGradient>
+    <linearGradient id="heroArk_mast" x1="40" y1="60" x2="48" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCE5F0"/>
+      <stop offset="100%" stop-color="#8FA3BA"/>
+    </linearGradient>
+    <linearGradient id="heroArk_hull" x1="16" y1="74" x2="84" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F2647"/>
+      <stop offset="48%" stop-color="#0052B4"/>
+      <stop offset="100%" stop-color="#1288F0"/>
+    </linearGradient>
+    <linearGradient id="heroArk_wave" x1="12" y1="87" x2="88" y2="87" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B6BD3"/>
+      <stop offset="50%" stop-color="#1694F6"/>
+      <stop offset="100%" stop-color="#0B6BD3"/>
+    </linearGradient>
+  </defs>
+  <!-- Silver-white inner sail plane & diagonal mast strut -->
+  <path d="M53.5 26.5 L42.5 50.5 L57.5 46 L48.5 61.5 L70 62.5 C65 50 59.5 37.5 53.5 26.5 Z" fill="url(#heroArk_silver)"/>
+  <path d="M44.5 60.5 L50.5 60.5 L42 70.5 L36.5 70.5 Z" fill="url(#heroArk_mast)"/>
+  <!-- Main billowing A-shaped blue sail -->
+  <path d="M48 9 C44.5 28 35 47.5 18.5 64 C29.5 62 39.5 61.2 49.5 61.2 L58.5 44.8 L42.8 49.2 L53.6 26.8 C59.2 38.2 64.5 50.5 69.4 62.4 C72.2 62.6 74.8 63 77.5 63.6 C73.2 41 62.8 20.5 48 9 Z" fill="url(#heroArk_sail)"/>
+  <!-- Subtle left-sail depth fold -->
+  <path d="M48 9 C44.5 28 35 47.5 18.5 64 C24.5 62.8 30.2 62.1 35.8 61.7 C42.8 48.5 48 31.5 49.5 14.5 Z" fill="url(#heroArk_sail_deep)" opacity="0.28"/>
+  <!-- Boat hull body -->
+  <path d="M12.5 68.5 C34 71.2 62 70.2 87 65.5 C84.5 72.2 79.8 77.6 74.5 80.5 C56 79.2 38 79.4 22.5 80.5 C17.8 77.2 14.4 73 12.5 68.5 Z" fill="url(#heroArk_hull)"/>
+  <!-- Boat hull navy top rim -->
+  <path d="M11.5 67.6 C34 70.5 62.5 69.5 87.8 64.6 C88.3 66 87.7 67.5 86.4 68.2 C62 72.6 34 73.4 13.2 70.6 C11.8 69.8 11.2 68.6 11.5 67.6 Z" fill="#132B4C"/>
+  <!-- Water reflection wave -->
+  <path d="M9 85.4 Q50 83.2 91 85.4 Q65 87.2 50 91.2 Q35 87.2 9 85.4 Z" fill="url(#heroArk_wave)"/>
+</svg></div>
+            <h2 class="core-title"><span class="brand-ai">AI</span><span class="brand-ark">Ark</span> <span class="gradient-text">Gateway</span></h2>
+            <p class="core-sub" data-i18n="coreSub">One gateway. Infinite possibilities.</p>
+            <div class="signal-row">
+              <div class="signal"><strong>AI</strong><span data-i18n="signal1">TOOL &amp; STORE</span></div>
+              <div class="signal"><strong>10×</strong><span data-i18n="signal2">ACTIVE INBOXES</span></div>
+              <div class="signal"><strong>API</strong><span data-i18n="signal3">DEVELOPER READY</span></div>
+            </div>
+          </div>
+          <div class="float-chip top">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m8 10 4 2 4-2M12 12v5"/></svg>
+            <span><b data-i18n="floatTopTitle">AIArk · AI 商店</b><small>ACCOUNTS / API / TOP-UP</small></span>
+          </div>
+          <div class="float-chip bottom">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+            <span><b data-i18n="floatBottomTitle">隐私邮箱工作台</b><small>MULTI-DOMAIN / 24H RENEW</small></span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-sweep"></div>
+    </section>
+
+    <div class="ticker" aria-label="AIArk highlights">
+      <div class="container ticker-inner">
+        <span class="ticker-item">AI TOOL DISCOVERY</span>
+        <span class="ticker-item">AIARK AI STORE</span>
+        <span class="ticker-item">TEMP MAIL WORKSPACE</span>
+        <span class="ticker-item">10 ACTIVE MAILBOXES</span>
+        <span class="ticker-item">RESTFUL API</span>
+      </div>
+    </div>
+
+    <section class="section workspace-section" id="workspace">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="mailEyebrow">THE PRIVATE WORKSPACE</span>
+          <h2 data-i18n="mailTitle">你的临时邮箱，<span class="gradient-text">就在这里。</span></h2>
+          <p data-i18n="mailDesc">免注册即开即用，支持多邮箱后缀自由切换。登录后最多可同时启用 10 个邮箱，且已绑定的过期邮箱地址可随时续期，一键重新启用 24 小时，兼顾隐私与多次验证留存。</p>
+        </div>
+
+        <div class="workspace-shell reveal">
+          <div class="workspace-bar">
+            <div class="workspace-title">
+              <div class="workspace-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+              </div>
+              <div>
+                <h3 data-i18n="workspaceName">AIArk 临时邮箱工作台</h3>
+                <p>MAIL.AIARK.CC · TEMPORARY INBOX</p>
+              </div>
+            </div>
+            <div class="workspace-controls">
+              <span class="secure-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 19 6v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                <span data-i18n="secureEmbed">安全连接 · HTTPS</span>
+              </span>
+              <button class="ctrl-btn" id="refreshMailBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span data-i18n="refreshFrame">刷新</span>
+              </button>
+              <button class="ctrl-btn" id="expandMailBtn" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                <span id="expandMailLabel" data-i18n="expandFrame">展开高度</span>
+              </button>
+              <a class="ctrl-btn" id="standaloneMailLink" href="https://mail.aiark.cc/" target="_blank" rel="noopener">
+                <span data-i18n="openStandalone">独立打开</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6m-11 4L20 4M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>
+              </a>
+            </div>
+          </div>
+
+          <div class="mail-frame-wrap" id="mailFrameWrap">
+            <iframe class="mail-frame" id="mailFrame" src="https://mail.aiark.cc/" title="AIArk 临时邮箱工作台" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
+          </div>
+
+          <div class="frame-fallback">
+            <span data-i18n="embedFallback">若浏览器未能显示内嵌工作台，</span>
+            <a id="fallbackMailLink" href="https://mail.aiark.cc/" target="_blank" rel="noopener" data-i18n="clickOpen">点击这里在新窗口打开邮箱</a>
+            <span>↗</span>
+          </div>
+
+          <div class="workspace-note">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="noteNoSignup">免注册即开即用</span></span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="noteAutoDelete">登录后最多同时启用 10 个邮箱 · 过期可一键续期 24 小时</span></span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="noteDomains">多域名后缀自由切换</span></span>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card reveal">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></div>
+            <h3 data-i18n="feature1Title">即开即用 · 多后缀切换</h3>
+            <p data-i18n="feature1Desc">打开主站即可免费创建临时邮箱并切换多个后缀，接收验证码快人一步，无需暴露个人常用邮箱。</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3 19 6v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6l7-3Z"/><path d="M12 8v4l2.5 1.5"/></svg></div>
+            <h3 data-i18n="feature2Title">10 个并发 · 过期可续期</h3>
+            <p data-i18n="feature2Desc">登录后可同时启用最多 10 个邮箱；已绑定的过期邮箱随时一键重新启用 24 小时，轻松应对二次验证。</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 5 4 12l4 7m8-14 4 7-4 7m-2-15-4 20"/></svg></div>
+            <h3 data-i18n="feature3Title">面向开发者 API</h3>
+            <p data-i18n="feature3Desc">内置标准 RESTful API 与 API Key 鉴权，方便对接自动化测试、脚本轮询与业务集成。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section store-section" id="store">
+      <div class="container">
+        <div class="store-topline">
+          <div class="section-head reveal">
+            <span class="eyebrow">AIARK / AI STORE &amp; DISCOVERY</span>
+            <h2 data-i18n="storeTitle">AI 工具与商店，<span class="gradient-text">由此启程。</span></h2>
+            <p data-i18n="storeDesc">汇聚主流 AI 账号、API 额度与订阅充值服务，同时精选高效 AI 对话、开发、创作与自动化工具。</p>
+          </div>
+          <a class="btn btn-primary reveal" id="storeCtaTop" href="#store" data-store-link>
+            <span data-i18n="storeMore">访问 AIArk · AI 商店</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
+        </div>
+
+        <div class="store-banner reveal">
+          <div class="store-banner-copy">
+            <h3 data-i18n="storeBannerTitle">AIArk · AI 商店：一站式 AI 账号、API 与订阅充值</h3>
+            <p data-i18n="storeBannerDesc">覆盖 Muse、ChatGPT、Gemini、Codex、Claude Code 成品账号、API 额度及订阅代充，稳定交付，即买即用。</p>
+          </div>
+          <a class="btn btn-ghost" id="storeCtaBanner" href="#store" data-store-link>
+            <span data-i18n="storeBannerBtn">立即前往选购</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <div class="store-grid">
+          <article class="store-card reveal">
+            <div class="store-card-top">
+              <div class="store-visual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg></div>
+              <span class="store-tag">01 / THINK</span>
+            </div>
+            <h3 data-i18n="store1Title">AI 对话与推理</h3>
+            <p data-i18n="store1Desc">深度问答、多模态分析与长文本推理，助力研究、写作与日常效率跃升。</p>
+            <div class="tool-pills"><span>ChatGPT</span><span>Gemini</span><span>Claude</span></div>
+            <a class="store-link" href="#store" data-store-link><span data-i18n="exploreTool">前往查看</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          </article>
+
+          <article class="store-card reveal">
+            <div class="store-card-top">
+              <div class="store-visual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></svg></div>
+              <span class="store-tag">02 / CODE</span>
+            </div>
+            <h3 data-i18n="store3Title">AI 编程与开发</h3>
+            <p data-i18n="store3Desc">面向开发者的终端与编辑器智能助手，加速全栈编码、重构与排错。</p>
+            <div class="tool-pills"><span>Claude Code</span><span>Codex</span><span>Cursor</span></div>
+            <a class="store-link" href="#store" data-store-link><span data-i18n="exploreTool">前往查看</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          </article>
+
+          <article class="store-card reveal">
+            <div class="store-card-top">
+              <div class="store-visual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
+              <span class="store-tag">03 / CREATE</span>
+            </div>
+            <h3 data-i18n="store2Title">AI 图像与灵感创作</h3>
+            <p data-i18n="store2Desc">探索视觉生成、音频与视频创作工具，快速产出高质量设计素材。</p>
+            <div class="tool-pills"><span>Muse</span><span>Midjourney</span><span>Sora</span></div>
+            <a class="store-link" href="#store" data-store-link><span data-i18n="exploreTool">前往查看</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          </article>
+
+          <article class="store-card reveal">
+            <div class="store-card-top">
+              <div class="store-visual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5m-5 4h8M7 4V2m10 2V2"/></svg></div>
+              <span class="store-tag">04 / API &amp; TOP-UP</span>
+            </div>
+            <h3 data-i18n="store4Title">API 额度与订阅充值</h3>
+            <p data-i18n="store4Desc">提供稳定 API 密钥与会员代充方案，轻松接入自动化工作流与个人应用。</p>
+            <div class="tool-pills"><span>API Keys</span><span>Plus / Pro</span><span>Top-Up</span></div>
+            <a class="store-link" href="#store" data-store-link><span data-i18n="exploreTool">前往查看</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="developers">
+      <div class="container api-layout">
+        <div class="api-copy reveal">
+          <span class="eyebrow" data-i18n="apiEyebrow">BUILT FOR DEVELOPERS</span>
+          <h2 data-i18n="apiTitle">让邮箱能力，<span class="gradient-text">融入你的工作流。</span></h2>
+          <p data-i18n="apiDesc">通过 RESTful API 程序化创建邮箱、查询收件箱与获取邮件详情。适合自动化测试、注册流程验证和开发集成。</p>
+          <div class="api-points">
+            <div class="api-point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="apiPoint1">标准 HTTP 方法与 JSON 响应</span></div>
+            <div class="api-point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="apiPoint2">API Key 安全鉴权管理</span></div>
+            <div class="api-point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="apiPoint3">可接入脚本、服务端与 CI/CD 自动化测试</span></div>
+          </div>
+          <a class="btn btn-primary" href="https://mail.aiark.cc/api-docs" target="_blank" rel="noopener">
+            <span data-i18n="apiDocs">查看 API 文档</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
+          <div class="endpoint-table" aria-label="API endpoints">
+            <div class="endpoint-row"><span class="method">POST</span><code>/api/v1/mailboxes</code></div>
+            <div class="endpoint-row"><span class="method">GET</span><code>/api/v1/mailboxes/:id</code></div>
+            <div class="endpoint-row"><span class="method">GET</span><code>/api/v1/mailboxes/:id/messages</code></div>
+            <div class="endpoint-row"><span class="method">GET</span><code>/api/v1/mailboxes/:id/messages/:messageId</code></div>
+          </div>
+        </div>
+
+        <div class="reveal">
+          <div class="code-window">
+            <div class="code-top">
+              <div class="window-dots"><i></i><i></i><i></i></div>
+              <div class="code-tabs">
+                <button class="code-tab active" type="button" data-code="curl">cURL</button>
+                <button class="code-tab" type="button" data-code="js">JavaScript</button>
+              </div>
+              <button class="copy-code" id="copyCode" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+                <span data-i18n="copyCode">复制代码</span>
+              </button>
+            </div>
+            <pre id="codeCurl"><code><span class="code-comment"># 1. 创建一个临时邮箱</span>
+curl -X POST \
+  https://mail.aiark.cc/api/v1/mailboxes \
+  -H <span class="code-string">"X-API-Key: YOUR_API_KEY"</span> \
+  -H <span class="code-string">"Content-Type: application/json"</span>
+
+<span class="code-comment"># 2. 查询收件箱（将 MAILBOX_ID 替换为返回的邮箱 ID）</span>
+curl \
+  https://mail.aiark.cc/api/v1/mailboxes/MAILBOX_ID/messages \
+  -H <span class="code-string">"X-API-Key: YOUR_API_KEY"</span></code></pre>
+            <pre id="codeJs" hidden><code><span class="code-comment">// Create a mailbox, then fetch its inbox.</span>
+const API = <span class="code-string">"https://mail.aiark.cc/api/v1"</span>;
+const API_KEY = <span class="code-string">"YOUR_API_KEY"</span>;
+const headers = { <span class="code-string">"X-API-Key"</span>: API_KEY };
+
+const created = await fetch(<span class="code-string">`${API}/mailboxes`</span>, {
+  method: <span class="code-string">"POST"</span>, headers
+});
+if (!created.ok) throw new Error(<span class="code-string">`Create failed: ${created.status}`</span>);
+const { data: mailbox } = await created.json();
+
+const response = await fetch(
+  <span class="code-string">`${API}/mailboxes/${mailbox.id}/messages`</span>,
+  { headers }
+);
+if (!response.ok) throw new Error(<span class="code-string">`Inbox failed: ${response.status}`</span>);
+const inbox = await response.json();
+console.log(mailbox.address, inbox.data);</code></pre>
+          </div>
+          <p class="api-footnote" data-i18n="apiFootnote">提示：请仅在服务端保存 API Key，切勿暴露在公开前端代码中。完整请求参数、限额说明与响应字段请查看 <a href="https://mail.aiark.cc/api-docs" target="_blank" rel="noopener">API 文档 ↗</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container faq-layout">
+        <div class="section-head reveal">
+          <span class="eyebrow" data-i18n="faqEyebrow">NEED TO KNOW</span>
+          <h2 data-i18n="faqTitle">常见问题，<span class="gradient-text">快速解答。</span></h2>
+          <p data-i18n="faqDesc">关于 AIArk 主站、临时邮箱续期机制与开发者接口，你可能想了解这些。</p>
+        </div>
+        <div class="faq-list reveal">
+          <details>
+            <summary data-i18n="faq1Q">AIArk 临时邮箱需要注册账号吗？</summary>
+            <p data-i18n="faq1A">免注册即可直接创建邮箱、自由切换后缀并收取验证码。若需要同时管理最多 10 个邮箱、绑定地址以便后续续期或使用 API Key，可一键登录控制台使用。</p>
+          </details>
+          <details>
+            <summary data-i18n="faq2Q">邮箱过期后还能继续接收二次验证码吗？</summary>
+            <p data-i18n="faq2A">可以。只要通过账号登录创建的邮箱，即使超过 24 小时进入停用状态，历史地址仍会保留在你的账户下，需要时可随时一键重新启用 24 小时继续收信（过期停用期间不接收邮件，历史邮件按 24 小时自动清理）。</p>
+          </details>
+          <details>
+            <summary data-i18n="faq3Q">为什么内嵌邮箱工作台有时无法显示？</summary>
+            <p data-i18n="faq3A">部分浏览器的隐私拦截扩展或第三方 Cookie 策略可能影响内嵌展示。如遇空白，可点击工作台右上角的「刷新」或「独立打开」直接访问 mail.aiark.cc。</p>
+          </details>
+          <details>
+            <summary data-i18n="faq4Q">如何获取并使用 AIArk API？</summary>
+            <p data-i18n="faq4A">前往 mail.aiark.cc 登录控制台，在「API Key」页面创建专属密钥，即可按 API 文档通过标准 HTTP 请求创建邮箱与拉取收件箱。</p>
+          </details>
+          <details>
+            <summary data-i18n="faq5Q">临时邮箱适合绑定重要资产账号吗？</summary>
+            <p data-i18n="faq5A">不建议。临时邮箱适用于测试、低风险注册与日常防垃圾邮件验证。银行、支付、核心工作账号请务必使用您长期持有的主邮箱。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="container">
+        <div class="closing-card reveal">
+          <div>
+            <h2 data-i18n="closingTitle">让下一次探索，从 AIArk 开始。</h2>
+            <p data-i18n="closingDesc">你的 AI 工具入口、AI 商店与隐私邮箱工作台，已经准备就绪。</p>
+          </div>
+          <a class="btn btn-primary" href="#workspace">
+            <span data-i18n="closingBtn">进入邮箱工作台</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="brand" href="#top">
+            <svg class="brand-mark" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="footArk_sail" x1="48" y1="8" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A9BFF"/>
+      <stop offset="52%" stop-color="#0070DC"/>
+      <stop offset="100%" stop-color="#004DA8"/>
+    </linearGradient>
+    <linearGradient id="footArk_sail_deep" x1="20" y1="30" x2="52" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0068D1"/>
+      <stop offset="100%" stop-color="#003E8C"/>
+    </linearGradient>
+    <linearGradient id="footArk_silver" x1="44" y1="28" x2="70" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E4ECF5"/>
+      <stop offset="100%" stop-color="#9EB0C4"/>
+    </linearGradient>
+    <linearGradient id="footArk_mast" x1="40" y1="60" x2="48" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCE5F0"/>
+      <stop offset="100%" stop-color="#8FA3BA"/>
+    </linearGradient>
+    <linearGradient id="footArk_hull" x1="16" y1="74" x2="84" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F2647"/>
+      <stop offset="48%" stop-color="#0052B4"/>
+      <stop offset="100%" stop-color="#1288F0"/>
+    </linearGradient>
+    <linearGradient id="footArk_wave" x1="12" y1="87" x2="88" y2="87" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B6BD3"/>
+      <stop offset="50%" stop-color="#1694F6"/>
+      <stop offset="100%" stop-color="#0B6BD3"/>
+    </linearGradient>
+  </defs>
+  <!-- Silver-white inner sail plane & diagonal mast strut -->
+  <path d="M53.5 26.5 L42.5 50.5 L57.5 46 L48.5 61.5 L70 62.5 C65 50 59.5 37.5 53.5 26.5 Z" fill="url(#footArk_silver)"/>
+  <path d="M44.5 60.5 L50.5 60.5 L42 70.5 L36.5 70.5 Z" fill="url(#footArk_mast)"/>
+  <!-- Main billowing A-shaped blue sail -->
+  <path d="M48 9 C44.5 28 35 47.5 18.5 64 C29.5 62 39.5 61.2 49.5 61.2 L58.5 44.8 L42.8 49.2 L53.6 26.8 C59.2 38.2 64.5 50.5 69.4 62.4 C72.2 62.6 74.8 63 77.5 63.6 C73.2 41 62.8 20.5 48 9 Z" fill="url(#footArk_sail)"/>
+  <!-- Subtle left-sail depth fold -->
+  <path d="M48 9 C44.5 28 35 47.5 18.5 64 C24.5 62.8 30.2 62.1 35.8 61.7 C42.8 48.5 48 31.5 49.5 14.5 Z" fill="url(#footArk_sail_deep)" opacity="0.28"/>
+  <!-- Boat hull body -->
+  <path d="M12.5 68.5 C34 71.2 62 70.2 87 65.5 C84.5 72.2 79.8 77.6 74.5 80.5 C56 79.2 38 79.4 22.5 80.5 C17.8 77.2 14.4 73 12.5 68.5 Z" fill="url(#footArk_hull)"/>
+  <!-- Boat hull navy top rim -->
+  <path d="M11.5 67.6 C34 70.5 62.5 69.5 87.8 64.6 C88.3 66 87.7 67.5 86.4 68.2 C62 72.6 34 73.4 13.2 70.6 C11.8 69.8 11.2 68.6 11.5 67.6 Z" fill="#132B4C"/>
+  <!-- Water reflection wave -->
+  <path d="M9 85.4 Q50 83.2 91 85.4 Q65 87.2 50 91.2 Q35 87.2 9 85.4 Z" fill="url(#footArk_wave)"/>
+</svg>
+            <span class="brand-name"><span class="brand-ai">AI</span><span class="brand-ark">Ark</span></span>
+          </a>
+          <p data-i18n="footerDesc">为探索者、创造者与开发者打造的 AI 工具入口、AI 商店与隐私临时邮箱服务。</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <strong data-i18n="footerProduct">产品</strong>
+            <a href="#workspace" data-i18n="navMail">临时邮箱</a>
+            <a href="#store" data-i18n="navStore">AI 商店</a>
+            <a href="#developers" data-i18n="navDevelopers">开发者 API</a>
+          </div>
+          <div class="footer-col">
+            <strong data-i18n="footerSupport">支持</strong>
+            <a href="#faq" data-i18n="navFaq">常见问题</a>
+            <a href="https://mail.aiark.cc/api-docs" target="_blank" rel="noopener">API Docs ↗</a>
+            <a href="https://mail.aiark.cc/" target="_blank" rel="noopener">Mail Workspace ↗</a>
+          </div>
+          <div class="footer-col">
+            <strong data-i18n="footerLegal">法律信息</strong>
+            <button type="button" data-modal="about" data-i18n="about">关于 AIArk</button>
+            <button type="button" data-modal="privacy" data-i18n="privacy">隐私政策</button>
+            <button type="button" data-modal="terms" data-i18n="terms">服务条款</button>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year"></span> AIArk. ALL SYSTEMS NOMINAL.</span>
+        <span data-i18n="footerBottom">DESIGNED FOR A MORE OPEN DIGITAL WORLD.</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span>AIARK / INFORMATION</span>
+          <h3 id="modalTitle">关于 AIArk</h3>
+        </div>
+        <button class="modal-close" id="modalClose" type="button" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      // ================================================================
+      // 站点配置：后续只需修改 storeUrl 即可一键更新全站 AI 商店链接
+      // ================================================================
+      const SITE_CONFIG = {
+        mailUrl: "https://mail.aiark.cc/",
+        storeUrl: "#store" // 例：改为 "https://shop.aiark.cc" 即可新窗口跳转
+      };
+
+      const translations = {
+        zh: {
+          navMail: "临时邮箱", navStore: "AI 商店", navDevelopers: "开发者", navFaq: "常见问题", navMore: "更多", navCta: "立即体验",
+          heroKicker: "AI TOOLS · PRIVACY · DEVELOPER ECOSYSTEM",
+          heroLine1: "探索智能边界，", heroLine2: "掌握数字主动权。",
+          heroDesc: "AIArk 为探索者与创造者打造的一站式 AI 入口。发现值得使用的 AI 工具与 AI 商店服务，并以轻量、快速的临时邮箱保护日常注册与验证，让每一次数字体验都更自由。",
+          heroPrimary: "开启临时邮箱", heroSecondary: "探索 AI 商店",
+          heroMeta1: "即开即用 · 无需注册", heroMeta2: "过期可续期 24 小时", heroMeta3: "开放 RESTful API",
+          coreSub: "One gateway. Infinite possibilities.",
+          signal1: "TOOL & STORE", signal2: "ACTIVE INBOXES", signal3: "DEVELOPER READY",
+          floatTopTitle: "AIArk · AI 商店", floatBottomTitle: "隐私邮箱工作台",
+          mailEyebrow: "THE PRIVATE WORKSPACE",
+          mailTitle: '你的临时邮箱，<span class="gradient-text">就在这里。</span>',
+          mailDesc: "免注册即开即用，支持多邮箱后缀自由切换。登录后最多可同时启用 10 个邮箱，且已绑定的过期邮箱地址可随时续期，一键重新启用 24 小时，兼顾隐私与多次验证留存。",
+          workspaceName: "AIArk 临时邮箱工作台", secureEmbed: "安全连接 · HTTPS",
+          refreshFrame: "刷新", expandFrame: "展开高度", compactFrame: "默认高度", openStandalone: "独立打开",
+          embedFallback: "若浏览器未能显示内嵌工作台，", clickOpen: "点击这里在新窗口打开邮箱",
+          noteNoSignup: "免注册即开即用", noteAutoDelete: "登录后最多同时启用 10 个邮箱 · 过期可一键续期 24 小时", noteDomains: "多域名后缀自由切换",
+          feature1Title: "即开即用 · 多后缀切换", feature1Desc: "打开主站即可免费创建临时邮箱并切换多个后缀，接收验证码快人一步，无需暴露个人常用邮箱。",
+          feature2Title: "10 个并发 · 过期可续期", feature2Desc: "登录后可同时启用最多 10 个邮箱；已绑定的过期邮箱随时一键重新启用 24 小时，轻松应对二次验证。",
+          feature3Title: "面向开发者 API", feature3Desc: "内置标准 RESTful API 与 API Key 鉴权，方便对接自动化测试、脚本轮询与业务集成。",
+          storeTitle: 'AI 工具与商店，<span class="gradient-text">由此启程。</span>',
+          storeDesc: "汇聚主流 AI 账号、API 额度与订阅充值服务，同时精选高效 AI 对话、开发、创作与自动化工具。",
+          storeMore: "访问 AIArk · AI 商店",
+          storeBannerTitle: "AIArk · AI 商店：一站式 AI 账号、API 与订阅充值",
+          storeBannerDesc: "覆盖 Muse、ChatGPT、Gemini、Codex、Claude Code 成品账号、API 额度及订阅代充，稳定交付，即买即用。",
+          storeBannerBtn: "立即前往选购",
+          store1Title: "AI 对话与推理", store1Desc: "深度问答、多模态分析与长文本推理，助力研究、写作与日常效率跃升。",
+          store2Title: "AI 图像与灵感创作", store2Desc: "探索视觉生成、音频与视频创作工具，快速产出高质量设计素材。",
+          store3Title: "AI 编程与开发", store3Desc: "面向开发者的终端与编辑器智能助手，加速全栈编码、重构与排错。",
+          store4Title: "API 额度与订阅充值", store4Desc: "提供稳定 API 密钥与会员代充方案，轻松接入自动化工作流与个人应用。",
+          exploreTool: "前往查看",
+          apiEyebrow: "BUILT FOR DEVELOPERS",
+          apiTitle: '让邮箱能力，<span class="gradient-text">融入你的工作流。</span>',
+          apiDesc: "通过 RESTful API 程序化创建邮箱、查询收件箱与获取邮件详情。适合自动化测试、注册流程验证和开发集成。",
+          apiPoint1: "标准 HTTP 方法与 JSON 响应", apiPoint2: "API Key 安全鉴权管理", apiPoint3: "可接入脚本、服务端与 CI/CD 自动化测试",
+          apiDocs: "查看 API 文档", copyCode: "复制代码",
+          apiFootnote: '提示：请仅在服务端保存 API Key，切勿暴露在公开前端代码中。完整请求参数、限额说明与响应字段请查看 <a href="https://mail.aiark.cc/api-docs" target="_blank" rel="noopener">API 文档 ↗</a>',
+          faqEyebrow: "NEED TO KNOW",
+          faqTitle: '常见问题，<span class="gradient-text">快速解答。</span>',
+          faqDesc: "关于 AIArk 主站、临时邮箱续期机制与开发者接口，你可能想了解这些。",
+          faq1Q: "AIArk 临时邮箱需要注册账号吗？", faq1A: "免注册即可直接创建邮箱、自由切换后缀并收取验证码。若需要同时管理最多 10 个邮箱、绑定地址以便后续续期或使用 API Key，可一键登录控制台使用。",
+          faq2Q: "邮箱过期后还能继续接收二次验证码吗？", faq2A: "可以。只要通过账号登录创建的邮箱，即使超过 24 小时进入停用状态，历史地址仍会保留在你的账户下，需要时可随时一键重新启用 24 小时继续收信（过期停用期间不接收邮件，历史邮件按 24 小时自动清理）。",
+          faq3Q: "为什么内嵌邮箱工作台有时无法显示？", faq3A: "部分浏览器的隐私拦截扩展或第三方 Cookie 策略可能影响内嵌展示。如遇空白，可点击工作台右上角的「刷新」或「独立打开」直接访问 mail.aiark.cc。",
+          faq4Q: "如何获取并使用 AIArk API？", faq4A: "前往 mail.aiark.cc 登录控制台，在「API Key」页面创建专属密钥，即可按 API 文档通过标准 HTTP 请求创建邮箱与拉取收件箱。",
+          faq5Q: "临时邮箱适合绑定重要资产账号吗？", faq5A: "不建议。临时邮箱适用于测试、低风险注册与日常防垃圾邮件验证。银行、支付、核心工作账号请务必使用您长期持有的主邮箱。",
+          closingTitle: "让下一次探索，从 AIArk 开始。", closingDesc: "你的 AI 工具入口、AI 商店与隐私邮箱工作台，已经准备就绪。", closingBtn: "进入邮箱工作台",
+          footerDesc: "为探索者、创造者与开发者打造的 AI 工具入口、AI 商店与隐私临时邮箱服务。",
+          footerProduct: "产品", footerSupport: "支持", footerLegal: "法律信息",
+          about: "关于 AIArk", privacy: "隐私政策", terms: "服务条款",
+          footerBottom: "DESIGNED FOR A MORE OPEN DIGITAL WORLD.",
+          modalAboutTitle: "关于 AIArk",
+          modalAbout: '<p>AIArk 是面向 AI 探索者、创造者与开发者的数字入口，聚合 AI 商店服务、AI 工具发现与免注册隐私临时邮箱工作台。</p><h4>核心能力</h4><p>免注册即开即用，支持多域名后缀自由切换；登录后可同时启用最多 10 个邮箱，且已绑定的过期地址可随时一键重新启用 24 小时，兼顾隐私与二次验证需求。</p><h4>服务入口</h4><p>主站：<a href="https://aiark.cc/">aiark.cc</a><br>临时邮箱：<a href="https://mail.aiark.cc/" target="_blank" rel="noopener">mail.aiark.cc</a></p>',
+          modalPrivacyTitle: "隐私政策",
+          modalPrivacy: "<p>AIArk 重视用户隐私。本页面为主站静态展示页面，临时邮箱工作台由 mail.aiark.cc 独立提供服务。</p><h4>临时邮箱使用提醒</h4><p>临时邮箱适用于短期、低风险的注册和验证场景。请勿用于银行、支付、医疗、核心工作账号或传输敏感隐私信息。</p><h4>数据保存与清理</h4><p>历史邮件按收件后 24 小时策略自动清理，过期停用期间不接收新邮件；已绑定账号的邮箱地址可在控制台手动重新启用 24 小时。</p>",
+          modalTermsTitle: "服务条款",
+          modalTerms: "<p>使用 AIArk 主站及关联服务，即表示您同意遵守适用法律法规，不利用服务从事违法、发送垃圾邮件、恶意滥用或侵害他人权益的行为。</p><h4>服务说明</h4><p>临时邮箱按临时验证用途设计，不承诺永久保存邮件；AI 商店及第三方工具以实际展示与对应服务商规则为准。</p>",
+          copied: "代码已复制到剪贴板", copyFailed: "复制失败，请手动复制", refreshed: "已刷新邮箱工作台"
+        },
+        en: {
+          navMail: "Temp Mail", navStore: "AI Store", navDevelopers: "Developers", navFaq: "FAQ", navMore: "More", navCta: "Get Started",
+          heroKicker: "AI TOOLS · PRIVACY · DEVELOPER ECOSYSTEM",
+          heroLine1: "Explore the edge of AI.", heroLine2: "Own your digital space.",
+          heroDesc: "AIArk is an all-in-one gateway for curious minds and builders. Discover AI tools and AI Store offerings alongside a fast, lightweight temporary inbox for everyday sign-ups and verification.",
+          heroPrimary: "Open Temp Mail", heroSecondary: "Explore AI Store",
+          heroMeta1: "Instant access · No sign-up", heroMeta2: "One-click 24h renewal", heroMeta3: "Open RESTful API",
+          coreSub: "One gateway. Infinite possibilities.",
+          signal1: "TOOL & STORE", signal2: "ACTIVE INBOXES", signal3: "DEVELOPER READY",
+          floatTopTitle: "AIArk · AI Store", floatBottomTitle: "Private Mail Workspace",
+          mailEyebrow: "THE PRIVATE WORKSPACE",
+          mailTitle: 'Your temporary inbox, <span class="gradient-text">right here.</span>',
+          mailDesc: "Instant access with no sign-up and free switching across multiple email domains. Sign in to run up to 10 active mailboxes at once, and renew any bound expired address for another 24 hours in one click — balancing privacy with repeat verification.",
+          workspaceName: "AIArk Temporary Mail Workspace", secureEmbed: "Secure · HTTPS",
+          refreshFrame: "Refresh", expandFrame: "Expand", compactFrame: "Default", openStandalone: "Open tab",
+          embedFallback: "If the embedded workspace does not load, ", clickOpen: "open mail.aiark.cc in a new tab",
+          noteNoSignup: "No sign-up required", noteAutoDelete: "Up to 10 active mailboxes when signed in · 24h one-click renewal", noteDomains: "Free switching across multiple domains",
+          feature1Title: "Instant · Multi-Domain", feature1Desc: "Create disposable mailboxes immediately and switch between multiple domains to receive verification codes fast.",
+          feature2Title: "10 Active · 24h Renewal", feature2Desc: "Sign in to manage up to 10 concurrent mailboxes and reactivate expired bound addresses for 24 hours whenever needed.",
+          feature3Title: "Developer REST API", feature3Desc: "Standard RESTful endpoints with API Key auth designed for automated testing, scripts, and CI/CD pipelines.",
+          storeTitle: 'AI tools & store, <span class="gradient-text">one place to begin.</span>',
+          storeDesc: "Ready-to-use AI accounts, API credits, and subscription top-ups alongside curated tools for chat, coding, and creation.",
+          storeMore: "Visit AIArk · AI Store",
+          storeBannerTitle: "AIArk · AI Store: Accounts, API Credits & Subscriptions",
+          storeBannerDesc: "Supporting Muse, ChatGPT, Gemini, Codex, and Claude Code accounts, API credits, and reliable top-ups.",
+          storeBannerBtn: "Browse Store",
+          store1Title: "AI Chat & Reasoning", store1Desc: "Tackle complex questions, multimodal workflows, and deep research with leading AI models.",
+          store2Title: "AI Image & Creation", store2Desc: "Generate visual concepts, audio, and motion assets for design and creative production.",
+          store3Title: "AI Coding & Dev", store3Desc: "Terminal and IDE assistants that speed up full-stack coding, refactoring, and debugging.",
+          store4Title: "API Credits & Top-Ups", store4Desc: "Reliable API keys and subscription top-up options built for smooth daily workflows.",
+          exploreTool: "Explore",
+          apiEyebrow: "BUILT FOR DEVELOPERS",
+          apiTitle: 'Bring mailbox capability <span class="gradient-text">into your workflow.</span>',
+          apiDesc: "Create mailboxes programmatically, poll inboxes, and retrieve message bodies via RESTful JSON APIs.",
+          apiPoint1: "Standard HTTP methods and JSON responses", apiPoint2: "Secure API Key authentication", apiPoint3: "Ready for scripts, backends, and CI/CD pipelines",
+          apiDocs: "Read API Docs", copyCode: "Copy code",
+          apiFootnote: 'Note: Keep API Keys on your server — never expose them in client-side code. See full specs in the <a href="https://mail.aiark.cc/api-docs" target="_blank" rel="noopener">API Documentation ↗</a>',
+          faqEyebrow: "NEED TO KNOW",
+          faqTitle: 'Frequently asked <span class="gradient-text">questions.</span>',
+          faqDesc: "Key details about AIArk, mailbox renewals, and the developer API.",
+          faq1Q: "Do I need an account to use AIArk Temp Mail?", faq1A: "No account is needed for instant disposable inboxes and domain switching. Sign in if you want up to 10 active mailboxes, address renewal, or API Keys.",
+          faq2Q: "Can an expired mailbox receive repeat verification codes?", faq2A: "Yes. Addresses bound to your account remain listed after 24 hours and can be reactivated for another 24 hours in one click (messages are not received while inactive, and past messages auto-expire after 24 hours).",
+          faq3Q: "Why might the embedded workspace not appear?", faq3A: "Strict privacy extensions or third-party cookie rules may block embedded frames. Click Refresh or Open tab at the top right to open mail.aiark.cc directly.",
+          faq4Q: "How do I start using the AIArk API?", faq4A: "Sign in to mail.aiark.cc, create an API Key in your dashboard, and follow the API documentation to create mailboxes and fetch messages.",
+          faq5Q: "Should I use temporary mail for important accounts?", faq5A: "No. Use temporary email for testing and low-risk sign-ups only. Always use a permanent personal inbox for banking, payments, and critical accounts.",
+          closingTitle: "Start your next exploration with AIArk.", closingDesc: "Your AI gateway, AI Store, and private mail workspace are ready.", closingBtn: "Open Workspace",
+          footerDesc: "An AI tool gateway, AI Store, and private temporary mailbox service for explorers and developers.",
+          footerProduct: "Product", footerSupport: "Support", footerLegal: "Legal",
+          about: "About AIArk", privacy: "Privacy Policy", terms: "Terms of Service",
+          footerBottom: "DESIGNED FOR A MORE OPEN DIGITAL WORLD.",
+          modalAboutTitle: "About AIArk",
+          modalAbout: '<p>AIArk is a digital gateway for AI explorers, creators, and developers combining AI Store services, tool discovery, and a private temporary mail workspace.</p><h4>Core Capabilities</h4><p>No sign-up required with free multi-domain switching. Sign in for up to 10 active mailboxes and one-click 24-hour renewal of bound expired addresses.</p><h4>Links</h4><p>Main site: <a href="https://aiark.cc/">aiark.cc</a><br>Temp Mail: <a href="https://mail.aiark.cc/" target="_blank" rel="noopener">mail.aiark.cc</a></p>',
+          modalPrivacyTitle: "Privacy Policy",
+          modalPrivacy: "<p>AIArk respects your privacy. This static homepage embeds the independent temporary mailbox service hosted at mail.aiark.cc.</p><h4>Usage Reminder</h4><p>Temporary mailboxes are designed for short-term, low-risk verification. Do not use them for banking, healthcare, payments, or sensitive personal records.</p><h4>Retention</h4><p>Messages are automatically purged 24 hours after receipt. Bound addresses can be manually reactivated for 24 hours from your dashboard.</p>",
+          modalTermsTitle: "Terms of Service",
+          modalTerms: "<p>By using AIArk and connected services, you agree to comply with applicable laws and refrain from spam, abuse, or unlawful activity.</p><h4>Service Notice</h4><p>Temporary email is not guaranteed for permanent retention or critical account recovery.</p>",
+          copied: "Code copied to clipboard", copyFailed: "Copy failed — please copy manually", refreshed: "Workspace refreshed"
+        }
+      };
+
+      const modalData = {
+        about: ["modalAboutTitle", "modalAbout"],
+        privacy: ["modalPrivacyTitle", "modalPrivacy"],
+        terms: ["modalTermsTitle", "modalTerms"]
+      };
+
+      const $ = (sel, root = document) => root.querySelector(sel);
+      const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+      // Apply configurable URLs
+      const mailFrame = $("#mailFrame");
+      mailFrame.src = SITE_CONFIG.mailUrl;
+      $("#standaloneMailLink").href = SITE_CONFIG.mailUrl;
+      $("#fallbackMailLink").href = SITE_CONFIG.mailUrl;
+      $$("[data-store-link]").forEach(link => {
+        link.href = SITE_CONFIG.storeUrl;
+        if (SITE_CONFIG.storeUrl.startsWith("http")) {
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+        }
+      });
+
+      let lang = "zh";
+      try {
+        const saved = localStorage.getItem("aiark-language");
+        lang = saved || ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+      } catch (_) {
+        lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+      }
+
+      let isExpanded = false;
+      function syncExpandLabel() {
+        const key = isExpanded ? "compactFrame" : "expandFrame";
+        $("#expandMailLabel").textContent = translations[lang][key];
+        $("#expandMailBtn").setAttribute("aria-pressed", String(isExpanded));
+      }
+
+      function applyLanguage(next) {
+        lang = next;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+        $$("[data-i18n]").forEach(el => {
+          const key = el.dataset.i18n;
+          if (translations[lang][key] !== undefined) el.innerHTML = translations[lang][key];
+        });
+        syncExpandLabel();
+        $("#langLabel").textContent = lang === "zh" ? "EN" : "中文";
+        $("#langToggle").setAttribute("aria-label", lang === "zh" ? "Switch to English" : "切换为中文");
+        try { localStorage.setItem("aiark-language", lang); } catch (_) {}
+        const modal = $("#modalBackdrop");
+        if (modal.classList.contains("open")) {
+          const key = modal.dataset.modalType;
+          if (key && modalData[key]) renderModal(key);
+        }
+      }
+
+      $("#langToggle").addEventListener("click", () => applyLanguage(lang === "zh" ? "en" : "zh"));
+      applyLanguage(lang);
+
+      // Mobile nav toggle
+      const menuToggle = $("#menuToggle");
+      menuToggle.addEventListener("click", () => {
+        const open = $("#navLinks").classList.toggle("open");
+        menuToggle.setAttribute("aria-expanded", String(open));
+      });
+      $$("#navLinks > a").forEach(link => link.addEventListener("click", () => {
+        $("#navLinks").classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+      }));
+
+      // "More / 更多" dropdown: 200ms mouseleave close, click outside & Esc close
+      const navMore = $("#navMore");
+      let moreTimer = null;
+      const clearMoreTimer = () => { if (moreTimer !== null) { clearTimeout(moreTimer); moreTimer = null; } };
+      const closeMore = () => { clearMoreTimer(); navMore.open = false; };
+      navMore.addEventListener("mouseenter", clearMoreTimer);
+      navMore.addEventListener("mouseleave", () => {
+        clearMoreTimer();
+        moreTimer = setTimeout(() => { if (navMore.open) navMore.open = false; }, 200);
+      });
+      document.addEventListener("pointerdown", e => {
+        if (navMore.open && !navMore.contains(e.target)) closeMore();
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+          if (navMore.open) closeMore();
+          if (backdrop.classList.contains("open")) closeModal();
+        }
+      });
+
+      // Workspace controls
+      $("#refreshMailBtn").addEventListener("click", () => {
+        mailFrame.src = SITE_CONFIG.mailUrl;
+        showToast(translations[lang].refreshed);
+      });
+      $("#expandMailBtn").addEventListener("click", () => {
+        isExpanded = !isExpanded;
+        $("#mailFrameWrap").classList.toggle("expanded", isExpanded);
+        syncExpandLabel();
+      });
+
+      // Code tabs & Copy
+      const codeCurl = $("#codeCurl");
+      const codeJs = $("#codeJs");
+      let activeCode = "curl";
+      $$("[data-code]").forEach(btn => btn.addEventListener("click", () => {
+        activeCode = btn.dataset.code;
+        $$("[data-code]").forEach(tab => tab.classList.toggle("active", tab === btn));
+        codeCurl.hidden = activeCode !== "curl";
+        codeJs.hidden = activeCode !== "js";
+      }));
+
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove("show"), 2400);
+      }
+
+      $("#copyCode").addEventListener("click", async () => {
+        const source = activeCode === "curl"
+          ? '# 1. Create a temporary mailbox\ncurl -X POST \\\n  https://mail.aiark.cc/api/v1/mailboxes \\\n  -H "X-API-Key: YOUR_API_KEY" \\\n  -H "Content-Type: application/json"\n\n# 2. Fetch inbox messages\ncurl https://mail.aiark.cc/api/v1/mailboxes/MAILBOX_ID/messages \\\n  -H "X-API-Key: YOUR_API_KEY"'
+          : 'const API = "https://mail.aiark.cc/api/v1";\nconst API_KEY = "YOUR_API_KEY";\nconst headers = { "X-API-Key": API_KEY };\n\nconst created = await fetch(`${API}/mailboxes`, { method: "POST", headers });\nif (!created.ok) throw new Error(`Create failed: ${created.status}`);\nconst { data: mailbox } = await created.json();\n\nconst response = await fetch(`${API}/mailboxes/${mailbox.id}/messages`, { headers });\nif (!response.ok) throw new Error(`Inbox failed: ${response.status}`);\nconst inbox = await response.json();\nconsole.log(mailbox.address, inbox.data);';
+        try {
+          await navigator.clipboard.writeText(source);
+          showToast(translations[lang].copied);
+        } catch (_) {
+          showToast(translations[lang].copyFailed);
+        }
+      });
+
+      // Modal controls
+      const backdrop = $("#modalBackdrop");
+      function renderModal(type) {
+        const [titleKey, bodyKey] = modalData[type];
+        $("#modalTitle").textContent = translations[lang][titleKey];
+        $("#modalBody").innerHTML = translations[lang][bodyKey];
+      }
+      function openModal(type) {
+        closeMore();
+        $("#navLinks").classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        backdrop.dataset.modalType = type;
+        renderModal(type);
+        backdrop.classList.add("open");
+        document.body.style.overflow = "hidden";
+        $("#modalClose").focus();
+      }
+      function closeModal() {
+        backdrop.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+      $$("[data-modal]").forEach(btn => btn.addEventListener("click", () => openModal(btn.dataset.modal)));
+      $("#modalClose").addEventListener("click", closeModal);
+      backdrop.addEventListener("click", e => { if (e.target === backdrop) closeModal(); });
+
+      // Year & scroll reveal
+      $("#year").textContent = new Date().getFullYear();
+      const revealItems = $$(".reveal");
+      if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        }), { threshold: .12 });
+        revealItems.forEach(item => observer.observe(item));
+      } else {
+        revealItems.forEach(item => item.classList.add("visible"));
+      }
+    })();
+  </script>
+</body>
+</html>
